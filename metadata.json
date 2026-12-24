@@ -1,0 +1,6 @@
+{
+  "name": "BloxVerse",
+  "description": "A multiplayer social game hub with Murder Mystery 2, MeepCity Hangout, Obby Tower, and Color Block Survival to play with friends.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

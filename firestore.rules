@@ -1,0 +1,392 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidHexColor(c) {
+      return c is string && c.size() == 7 && c.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidGameId(g) {
+      return g in ['MM2', 'MEEPCITY', 'OBBY', 'COLOR_BLOCK'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 24 &&
+             data.friendCode is string && data.friendCode.size() == 6 && data.friendCode.matches('^[A-Z0-9]{6}$') &&
+             isValidHexColor(data.avatarBodyColor) &&
+             isValidHexColor(data.avatarShirtColor) &&
+             data.avatarHat in ['NONE', 'CROWN', 'CAP', 'WIZARD', 'CAT_EARS', 'HEADSET'] &&
+             data.avatarFace in ['HAPPY', 'COOL', 'WINK', 'MYSTERY'] &&
+             data.meepName is string && data.meepName.size() >= 1 && data.meepName.size() <= 20 &&
+             isValidHexColor(data.meepColor) &&
+             data.meepAccessory in ['NONE', 'BOW', 'STAR', 'HALO', 'SHADES'] &&
+             data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
+             data.wins is int && data.wins >= 0 && data.wins <= 1000000 &&
+             data.gamesPlayed is int && data.gamesPlayed >= 0 && data.gamesPlayed <= 1000000 &&
+             data.statusText is string && data.statusText.size() <= 60 &&
+             data.activeRoomId is string && data.activeRoomId.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFriendCodeEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 24 &&
+             data.friendCode is string && data.friendCode.size() == 6 && data.friendCode.matches('^[A-Z0-9]{6}$') &&
+             isValidHexColor(data.avatarBodyColor) &&
+             isValidHexColor(data.avatarShirtColor) &&
+             data.avatarHat in ['NONE', 'CROWN', 'CAP', 'WIZARD', 'CAT_EARS', 'HEADSET'] &&
+             data.meepName is string && data.meepName.size() >= 1 && data.meepName.size() <= 20 &&
+             isValidHexColor(data.meepColor) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFriendEntry(data) {
+      return data.friendUid is string && data.friendUid.size() >= 1 && data.friendUid.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 24 &&
+             data.friendCode is string && data.friendCode.size() == 6 && data.friendCode.matches('^[A-Z0-9]{6}$') &&
+             isValidHexColor(data.avatarBodyColor) &&
+             isValidHexColor(data.avatarShirtColor) &&
+             data.avatarHat in ['NONE', 'CROWN', 'CAP', 'WIZARD', 'CAT_EARS', 'HEADSET'] &&
+             data.meepName is string && data.meepName.size() >= 1 && data.meepName.size() <= 20 &&
+             isValidHexColor(data.meepColor) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidInvite(data) {
+      return data.fromUid is string && data.fromUid.size() >= 1 && data.fromUid.size() <= 128 &&
+             data.fromName is string && data.fromName.size() >= 2 && data.fromName.size() <= 24 &&
+             data.toUid is string && data.toUid.size() >= 1 && data.toUid.size() <= 128 &&
+             data.fromUid != data.toUid &&
+             data.inviteType in ['FRIEND_REQUEST', 'ROOM_INVITE'] &&
+             data.roomId is string && data.roomId.size() <= 128 &&
+             data.roomCode is string && data.roomCode.size() <= 6 &&
+             isValidGameId(data.gameId) &&
+             data.status in ['PENDING', 'ACCEPTED', 'DECLINED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRoom(data) {
+      return data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128 &&
+             data.hostName is string && data.hostName.size() >= 2 && data.hostName.size() <= 24 &&
+             data.roomCode is string && data.roomCode.size() == 6 && data.roomCode.matches('^[A-Z0-9]{6}$') &&
+             isValidGameId(data.gameId) &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 40 &&
+             data.visibility in ['PUBLIC', 'PRIVATE'] &&
+             data.roomStatus in ['OPEN', 'CLOSED'] &&
+             data.phase in ['LOBBY', 'PLAYING', 'ROUND_OVER'] &&
+             data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 12 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 12 &&
+             data.memberUids[0] is string &&
+             data.roundNumber is int && data.roundNumber >= 0 && data.roundNumber <= 100000 &&
+             data.winnerTeam is string && data.winnerTeam.size() <= 40 &&
+             data.murdererUid is string && data.murdererUid.size() <= 128 &&
+             data.sheriffUid is string && data.sheriffUid.size() <= 128 &&
+             data.gunDropped is bool &&
+             data.gunX is number && data.gunX >= 0.0 && data.gunX <= 1.0 &&
+             data.gunY is number && data.gunY >= 0.0 && data.gunY <= 1.0 &&
+             data.targetColor is string && data.targetColor.size() <= 24 &&
+             data.roundSeed is int && data.roundSeed >= 0 &&
+             data.playerStates is map && data.playerStates.size() <= 12 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRoomCodeEntry(data) {
+      return data.roomId is string && data.roomId.size() >= 1 && data.roomId.size() <= 128 &&
+             data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128 &&
+             isValidGameId(data.gameId) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidRoomMessage(data) {
+      return data.senderUid is string && data.senderUid.size() >= 1 && data.senderUid.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 2 && data.senderName.size() <= 24 &&
+             data.text is string && data.text.size() <= 160 &&
+             data.emote is string && data.emote.size() <= 24 &&
+             (data.text.size() > 0 || data.emote.size() > 0) &&
+             data.roomVisibility in ['PUBLIC', 'PRIVATE'] &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 12 &&
+             data.memberUids[0] is string &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- 1. USERS & FRIENDS ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'friendCode', 'avatarBodyColor', 'avatarShirtColor',
+                         'avatarHat', 'avatarFace', 'meepName', 'meepColor', 'meepAccessory',
+                         'coins', 'wins', 'gamesPlayed', 'statusText', 'activeRoomId', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'friendCode', 'avatarBodyColor', 'avatarShirtColor',
+                         'avatarHat', 'avatarFace', 'meepName', 'meepColor', 'meepAccessory',
+                         'coins', 'wins', 'gamesPlayed', 'statusText', 'activeRoomId', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().friendCode == existing().friendCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'avatarBodyColor', 'avatarShirtColor', 'avatarHat', 'avatarFace',
+                         'meepName', 'meepColor', 'meepAccessory', 'coins', 'wins', 'gamesPlayed',
+                         'statusText', 'activeRoomId', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /friends/{friendId} {
+        allow get, list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(friendId) &&
+                         request.auth.uid == userId &&
+                         incoming().friendUid == friendId &&
+                         incoming().keys().hasAll([
+                           'friendUid', 'displayName', 'friendCode', 'avatarBodyColor',
+                           'avatarShirtColor', 'avatarHat', 'meepName', 'meepColor', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'friendUid', 'displayName', 'friendCode', 'avatarBodyColor',
+                           'avatarShirtColor', 'avatarHat', 'meepName', 'meepColor', 'createdAt'
+                         ]) &&
+                         isValidFriendEntry(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(friendId) &&
+                         request.auth.uid == userId &&
+                         incoming().friendUid == existing().friendUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidFriendEntry(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'friendCode', 'avatarBodyColor', 'avatarShirtColor',
+                           'avatarHat', 'meepName', 'meepColor'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(friendId) && request.auth.uid == userId;
+      }
+    }
+
+    // --- 2. FRIEND CODE LOOKUP (EXACT GET ONLY) ---
+    match /friend_codes/{friendCode} {
+      allow get: if isSignedIn() && isValidId(friendCode);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(friendCode) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().friendCode == friendCode &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'friendCode', 'avatarBodyColor',
+                         'avatarShirtColor', 'avatarHat', 'meepName', 'meepColor', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'friendCode', 'avatarBodyColor',
+                         'avatarShirtColor', 'avatarHat', 'meepName', 'meepColor', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidFriendCodeEntry(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(friendCode) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().friendCode == existing().friendCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidFriendCodeEntry(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'avatarBodyColor', 'avatarShirtColor', 'avatarHat',
+                         'meepName', 'meepColor', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(friendCode) && existing().userId == request.auth.uid;
+    }
+
+    // --- 3. INVITES (FRIEND REQUESTS & ROOM INVITES) ---
+    match /invites/{inviteId} {
+      allow get: if isSignedIn() && isValidId(inviteId) &&
+                    (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+      allow list: if isSignedIn() &&
+                     (resource.data.toUid == request.auth.uid || resource.data.fromUid == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(inviteId) &&
+                       incoming().fromUid == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().keys().hasAll([
+                         'fromUid', 'fromName', 'toUid', 'inviteType', 'roomId', 'roomCode',
+                         'gameId', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'fromUid', 'fromName', 'toUid', 'inviteType', 'roomId', 'roomCode',
+                         'gameId', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidInvite(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(inviteId) &&
+                       isValidInvite(incoming()) &&
+                       existing().status == 'PENDING' &&
+                       (existing().toUid == request.auth.uid || existing().fromUid == request.auth.uid) &&
+                       incoming().fromUid == existing().fromUid &&
+                       incoming().toUid == existing().toUid &&
+                       incoming().inviteType == existing().inviteType &&
+                       incoming().roomId == existing().roomId &&
+                       incoming().roomCode == existing().roomCode &&
+                       incoming().gameId == existing().gameId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(inviteId) &&
+                       (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+    }
+
+    // --- 4. MULTIPLAYER ROOMS ---
+    match /rooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId);
+      allow list: if isSignedIn() &&
+                     (resource.data.visibility == 'PUBLIC' || request.auth.uid in resource.data.memberUids);
+
+      allow create: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       incoming().hostUid == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().roomStatus == 'OPEN' &&
+                       incoming().keys().hasAll([
+                         'hostUid', 'hostName', 'roomCode', 'gameId', 'title', 'visibility',
+                         'roomStatus', 'phase', 'maxPlayers', 'memberUids', 'roundNumber',
+                         'winnerTeam', 'murdererUid', 'sheriffUid', 'gunDropped', 'gunX', 'gunY',
+                         'targetColor', 'roundSeed', 'playerStates', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'hostUid', 'hostName', 'roomCode', 'gameId', 'title', 'visibility',
+                         'roomStatus', 'phase', 'maxPlayers', 'memberUids', 'roundNumber',
+                         'winnerTeam', 'murdererUid', 'sheriffUid', 'gunDropped', 'gunX', 'gunY',
+                         'targetColor', 'roundSeed', 'playerStates', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidRoom(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       existing().roomStatus != 'CLOSED' &&
+                       incoming().roomCode == existing().roomCode &&
+                       incoming().gameId == existing().gameId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidRoom(incoming()) && (
+                         // Action 1: Join room
+                         (
+                           !(request.auth.uid in existing().memberUids) &&
+                           request.auth.uid in incoming().memberUids &&
+                           incoming().hostUid == existing().hostUid &&
+                           existing().memberUids.size() < existing().maxPlayers &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'playerStates', 'updatedAt'])
+                         ) ||
+                         // Action 2: Leave room / close room if last player
+                         (
+                           request.auth.uid in existing().memberUids &&
+                           !(request.auth.uid in incoming().memberUids) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'playerStates', 'hostUid', 'roomStatus', 'updatedAt'])
+                         ) ||
+                         // Action 3: Host closes room
+                         (
+                           request.auth.uid == existing().hostUid &&
+                           incoming().roomStatus == 'CLOSED' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['roomStatus', 'updatedAt'])
+                         ) ||
+                         // Action 4: In-game state & round sync by active room members
+                         (
+                           request.auth.uid in existing().memberUids &&
+                           incoming().hostUid == existing().hostUid &&
+                           incoming().roomStatus == existing().roomStatus &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'phase', 'roundNumber', 'winnerTeam', 'murdererUid', 'sheriffUid',
+                             'gunDropped', 'gunX', 'gunY', 'targetColor', 'roundSeed',
+                             'playerStates', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(roomId) && existing().hostUid == request.auth.uid;
+
+      // Live Room Chat & Emotes
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(messageId) &&
+                      (existing().roomVisibility == 'PUBLIC' || request.auth.uid in existing().memberUids);
+        allow list: if isSignedIn() &&
+                       (resource.data.roomVisibility == 'PUBLIC' || request.auth.uid in resource.data.memberUids);
+
+        allow create: if isSignedIn() &&
+                         isValidId(roomId) &&
+                         isValidId(messageId) &&
+                         incoming().senderUid == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         exists(/databases/$(database)/documents/rooms/$(roomId)) &&
+                         request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.memberUids &&
+                         incoming().keys().hasAll([
+                           'senderUid', 'senderName', 'text', 'emote', 'roomVisibility', 'memberUids', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'senderUid', 'senderName', 'text', 'emote', 'roomVisibility', 'memberUids', 'createdAt'
+                         ]) &&
+                         isValidRoomMessage(incoming());
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(roomId) && isValidId(messageId) && existing().senderUid == request.auth.uid;
+      }
+    }
+
+    // --- 5. ROOM CODE LOOKUP (EXACT GET ONLY) ---
+    match /room_codes/{roomCode} {
+      allow get: if isSignedIn() && isValidId(roomCode);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(roomCode) &&
+                       incoming().hostUid == request.auth.uid &&
+                       existsAfter(/databases/$(database)/documents/rooms/$(incoming().roomId)) &&
+                       incoming().keys().hasAll(['roomId', 'hostUid', 'gameId', 'createdAt']) &&
+                       incoming().keys().hasOnly(['roomId', 'hostUid', 'gameId', 'createdAt']) &&
+                       isValidRoomCodeEntry(incoming());
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(roomCode) && existing().hostUid == request.auth.uid;
+    }
+  }
+}

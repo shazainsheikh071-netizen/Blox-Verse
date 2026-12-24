@@ -1,0 +1,187 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Player profile, blocky avatar appearance, Meep pet customization, and career stats.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "friendCode": { "type": "string" },
+        "avatarBodyColor": { "type": "string" },
+        "avatarShirtColor": { "type": "string" },
+        "avatarHat": { "type": "string", "enum": ["NONE", "CROWN", "CAP", "WIZARD", "CAT_EARS", "HEADSET"] },
+        "avatarFace": { "type": "string", "enum": ["HAPPY", "COOL", "WINK", "MYSTERY"] },
+        "meepName": { "type": "string" },
+        "meepColor": { "type": "string" },
+        "meepAccessory": { "type": "string", "enum": ["NONE", "BOW", "STAR", "HALO", "SHADES"] },
+        "coins": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "gamesPlayed": { "type": "integer" },
+        "statusText": { "type": "string" },
+        "activeRoomId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId", "displayName", "friendCode", "avatarBodyColor", "avatarShirtColor",
+        "avatarHat", "avatarFace", "meepName", "meepColor", "meepAccessory",
+        "coins", "wins", "gamesPlayed", "statusText", "activeRoomId", "createdAt", "updatedAt"
+      ]
+    },
+    "FriendCodeEntry": {
+      "title": "FriendCodeEntry",
+      "description": "Exact-match lookup record mapping a 6-character friend code to a player profile summary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "friendCode": { "type": "string" },
+        "avatarBodyColor": { "type": "string" },
+        "avatarShirtColor": { "type": "string" },
+        "avatarHat": { "type": "string" },
+        "meepName": { "type": "string" },
+        "meepColor": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId", "displayName", "friendCode", "avatarBodyColor", "avatarShirtColor",
+        "avatarHat", "meepName", "meepColor", "createdAt", "updatedAt"
+      ]
+    },
+    "FriendEntry": {
+      "title": "FriendEntry",
+      "description": "Saved friend entry in a player's friends subcollection.",
+      "type": "object",
+      "properties": {
+        "friendUid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "friendCode": { "type": "string" },
+        "avatarBodyColor": { "type": "string" },
+        "avatarShirtColor": { "type": "string" },
+        "avatarHat": { "type": "string" },
+        "meepName": { "type": "string" },
+        "meepColor": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "friendUid", "displayName", "friendCode", "avatarBodyColor", "avatarShirtColor",
+        "avatarHat", "meepName", "meepColor", "createdAt"
+      ]
+    },
+    "Invite": {
+      "title": "Invite",
+      "description": "Friend request or live multiplayer game room invite between players.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string" },
+        "fromName": { "type": "string" },
+        "toUid": { "type": "string" },
+        "inviteType": { "type": "string", "enum": ["FRIEND_REQUEST", "ROOM_INVITE"] },
+        "roomId": { "type": "string" },
+        "roomCode": { "type": "string" },
+        "gameId": { "type": "string", "enum": ["MM2", "MEEPCITY", "OBBY", "COLOR_BLOCK"] },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "DECLINED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "fromUid", "fromName", "toUid", "inviteType", "roomId", "roomCode",
+        "gameId", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "GameRoom": {
+      "title": "GameRoom",
+      "description": "Real-time multiplayer game lobby and live match state for MM2, MeepCity, Obby, and Color Block.",
+      "type": "object",
+      "properties": {
+        "hostUid": { "type": "string" },
+        "hostName": { "type": "string" },
+        "roomCode": { "type": "string" },
+        "gameId": { "type": "string", "enum": ["MM2", "MEEPCITY", "OBBY", "COLOR_BLOCK"] },
+        "title": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["PUBLIC", "PRIVATE"] },
+        "roomStatus": { "type": "string", "enum": ["OPEN", "CLOSED"] },
+        "phase": { "type": "string", "enum": ["LOBBY", "PLAYING", "ROUND_OVER"] },
+        "maxPlayers": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "roundNumber": { "type": "integer" },
+        "winnerTeam": { "type": "string" },
+        "murdererUid": { "type": "string" },
+        "sheriffUid": { "type": "string" },
+        "gunDropped": { "type": "boolean" },
+        "gunX": { "type": "number" },
+        "gunY": { "type": "number" },
+        "targetColor": { "type": "string" },
+        "roundSeed": { "type": "integer" },
+        "playerStates": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "hostUid", "hostName", "roomCode", "gameId", "title", "visibility",
+        "roomStatus", "phase", "maxPlayers", "memberUids", "roundNumber",
+        "winnerTeam", "murdererUid", "sheriffUid", "gunDropped", "gunX", "gunY",
+        "targetColor", "roundSeed", "playerStates", "createdAt", "updatedAt"
+      ]
+    },
+    "RoomCodeEntry": {
+      "title": "RoomCodeEntry",
+      "description": "Exact-match lookup record mapping a 6-character room code to a room ID.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "hostUid": { "type": "string" },
+        "gameId": { "type": "string", "enum": ["MM2", "MEEPCITY", "OBBY", "COLOR_BLOCK"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()" }
+      },
+      "required": ["roomId", "hostUid", "gameId", "createdAt"]
+    },
+    "RoomMessage": {
+      "title": "RoomMessage",
+      "description": "In-game multiplayer chat and emote feed message inside a game room.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "emote": { "type": "string" },
+        "roomVisibility": { "type": "string", "enum": ["PUBLIC", "PRIVATE"] },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()" }
+      },
+      "required": ["senderUid", "senderName", "text", "emote", "roomVisibility", "memberUids", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Player profiles and avatar/Meep settings."
+    },
+    "/users/{userId}/friends/{friendId}": {
+      "schema": { "$ref": "#/entities/FriendEntry" },
+      "description": "Owner-scoped friends list."
+    },
+    "/friend_codes/{friendCode}": {
+      "schema": { "$ref": "#/entities/FriendCodeEntry" },
+      "description": "Exact-match friend code lookup."
+    },
+    "/invites/{inviteId}": {
+      "schema": { "$ref": "#/entities/Invite" },
+      "description": "Friend requests and multiplayer game room invitations."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/GameRoom" },
+      "description": "Multiplayer game lobbies and real-time match state."
+    },
+    "/room_codes/{roomCode}": {
+      "schema": { "$ref": "#/entities/RoomCodeEntry" },
+      "description": "Exact-match room code lookup."
+    },
+    "/rooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/RoomMessage" },
+      "description": "Live chat and emote messages within a game room."
+    }
+  }
+}

@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">BloxVerse</string>
+    <string name="tagline">Play Together Across Every World</string>
+    <string name="sign_in_title">Enter BloxVerse</string>
+    <string name="sign_in_subtitle">Play Murder Mystery 2, MeepCity, Obby Tower, and Color Block live with your friends — zero AI verification gates.</string>
+    <string name="sign_in_button">Sign in with Google</string>
+    <string name="nav_discover">Discover</string>
+    <string name="nav_friends">Friends</string>
+    <string name="nav_avatar">Avatar</string>
+    <string name="nav_profile">Profile</string>
+</resources>
